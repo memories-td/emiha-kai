@@ -183,6 +183,9 @@ form:has(input[name="dept"][value="受付"]:checked) .choice:has(input[name="job
 .admin{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--sub);text-decoration:none;letter-spacing:.04em}
 .admin svg{width:12px;height:12px}
 @media (max-width:379px){.admin-bar{padding:12px 16px 0}}
+/* 送れなかったときのお知らせ（予約フォームと同じエラーの帯） */
+.send-err{background:rgba(179,38,30,.08);border-radius:var(--r-card);padding:12px 16px;font-size:var(--fs-s);color:var(--err);line-height:1.7}
+.send-err[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -334,6 +337,7 @@ form:has(input[name="dept"][value="受付"]:checked) .choice:has(input[name="job
       <label class="choice"><input type="checkbox" name="jobs" value="特になし">特になし</label>
     </div>
   </div>
+  <p class="send-err" id="send-err" hidden>回答を送れませんでした。電波のよい場所で、もう一度「アンケートを完了する」を押してください</p>
 </main>
 <div class="ft"><div class="in"><label class="btn back" for="go1">戻る</label><label class="btn" for="go3">アンケートを完了する</label></div></div>
 </section>
@@ -371,10 +375,34 @@ function check(section){
   if(first) first.scrollIntoView({behavior:'smooth',block:'center'});
   return !first;
 }
+// 回答の送り先（医院アカウントのスプシ「クレドの振り返りアンケート 回答」に付けた Apps Script）
+var SEND_URL='https://script.google.com/macros/s/AKfycbxTJb013wgM-nqCTtFXgMlql1NU3m4Sha_B0SMsacg_QlC5qk0yDgXjBXaXtCVFqkY_/exec';
+// 画面に出ている質問の答えだけを集める（出し分けで隠れた質問は送らない）
+function collect(){
+  var d={};
+  document.querySelectorAll('.field').forEach(function(f){
+    if(f.matches('.cond-hi,.cond-lo,.cond-root')&&getComputedStyle(f).display==='none') return; // 1ページ目は画面から隠れていても送る
+    f.querySelectorAll('input[type=radio]:checked').forEach(function(i){d[i.name]=i.value;});
+    var t=f.querySelector('textarea'); if(t) d[t.name]=t.value.trim();
+    var cs=f.querySelectorAll('input[type=checkbox]:checked'); if(cs.length) d[cs[0].name]=[].map.call(cs,function(i){return i.value;});
+  });
+  return d;
+}
+var sending=false;
+function submitAnswers(btn){
+  if(sending) return; sending=true;
+  var label=btn.textContent; btn.textContent='送信しています…'; btn.style.opacity='.6';
+  var err=document.getElementById('send-err'); err.hidden=true;
+  fetch(SEND_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(collect())})
+    .then(function(){ document.getElementById('go3').checked=true; window.scrollTo(0,0); })
+    .catch(function(){ err.hidden=false; })
+    .then(function(){ sending=false; btn.textContent=label; btn.style.opacity=''; });
+}
 document.querySelectorAll('label[for="go2"],label[for="go3"]').forEach(function(btn){
   btn.addEventListener('click',function(e){
-    if(!check(btn.closest('section'))) e.preventDefault();
-    else window.scrollTo(0,0);
+    if(!check(btn.closest('section'))){ e.preventDefault(); return; }
+    if(btn.getAttribute('for')==='go3'){ e.preventDefault(); submitAnswers(btn); return; } // 完了はスプシに送れてから完了画面へ
+    window.scrollTo(0,0);
   });
 });
 // 答えたら、その質問の赤い表示を消す
