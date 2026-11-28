@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="cache-control" content="no-cache"><!-- 質問番号は自動・答え忘れの確認あり -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>クレドの振り返りアンケート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 見た目は本院のWeb予約フォーム（改善版.html）の規則に合わせる。表示はスクリプトなしで出る作り */
+:root{
+  --main:#896975;
+  --deep:#6C3D4E;
+  --bg:#fff;
+  --ink:#555;
+  --sub:#777;
+  --err:#B3261E; /* 予約フォームと同じエラーの赤 */
+  --edge:#cfc6ca;
+  --fs-h:17px; --fs-b:12px; --fs-s:11px; --fs-xs:10px;
+  --fs-in:16px;
+  --h-l:44px; --h-m:44px;
+  --r-pill:999px; --r-card:12px; --r-box:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;color:var(--ink);font-size:var(--fs-b);font-weight:400;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh}
+main{padding:32px 24px 120px}
+h1{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-weight:600;font-size:var(--fs-h);line-height:1.45;margin:0 0 16px;word-break:keep-all;overflow-wrap:anywhere}
+.lead{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-size:var(--fs-s);color:#333;line-height:1.7;margin:0 0 32px;word-break:normal}
+
+.field{margin-bottom:32px}
+.lab{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-b);font-weight:600;line-height:1.5;margin-bottom:16px;word-break:normal}
+.opt{flex:none;font-size:var(--fs-s);font-weight:400;color:var(--sub)}
+.note-f{font-size:var(--fs-xs);color:var(--sub);line-height:1.7;margin:-12px 0 16px}
+
+/* 選択肢（予約フォームのメニューのカードと同じ形） */
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice{display:flex;align-items:center;gap:12px;min-height:var(--h-m);padding:12px 16px;background:#fff;border:1.5px solid #d6cbd0;border-radius:var(--r-card);font-weight:600;line-height:1.45;cursor:pointer}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.mark{flex:none;width:16px;height:16px;border:1.5px solid var(--main);position:relative}
+.mark.r{border-radius:50%}
+.mark.c{width:13px;height:13px;border-radius:3px} /* チェックの四角は丸より小さめにして主張を抑える */
+.choice:has(input:checked){border-color:var(--main);box-shadow:0 0 0 1px var(--main);background:#faf6f8;color:var(--deep)} /* 選んだカードは全部同じ見た目 */
+.choice:has(input:checked) .mark.r::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--main)}
+.choice:has(input:checked) .mark.c{background:var(--main)}
+.choice:has(input:checked) .mark.c::after{content:"";position:absolute;left:3px;top:0.5px;width:4px;height:7px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.choice:has(input:focus-visible){outline:2px solid rgba(137,105,117,.4);outline-offset:2px}
+
+textarea.t{width:100%;min-height:140px;background:#fff;border:1px solid var(--edge);border-radius:var(--r-box);padding:16px;font-size:var(--fs-in);font-family:inherit;color:var(--ink);line-height:1.6;resize:vertical}
+textarea.t{font-size:var(--fs-b);line-height:1.7} /* 入力する文字も質問文と同じ12px。iPhoneで入力時に画面が拡大されるのは、viewport の maximum-scale=1 で止めている */
+textarea.t::placeholder{color:#bbb}
+textarea.t:focus{outline:none;border-color:var(--main);box-shadow:0 0 0 2px rgba(137,105,117,.2)}
+
+/* 下のボタン */
+.ft{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);padding:16px 24px calc(16px + env(safe-area-inset-bottom));border-top:1px solid #e6dde1}
+.ft .in{max-width:520px;margin:0 auto;display:flex}
+.btn{flex:1;height:var(--h-l);border-radius:var(--r-pill);font:inherit;font-size:var(--fs-b);font-weight:600;background:var(--main);color:#fff;border:1px solid var(--main);cursor:pointer}
+
+@media (max-width:379px){
+  :root{--fs-h:16px}
+  main{padding-left:16px;padding-right:16px}
+  .ft{padding-left:16px;padding-right:16px}
+}
+
+/* 2ステップ：スクリプトなしで切り替える（#s2 に飛ぶと2つ目を出す） */
+.step{display:none}
+.go{position:absolute;opacity:0;pointer-events:none}
+#go1:checked ~ #s1,#go2:checked ~ #s2,#go3:checked ~ #s3{display:block}
+/* 完了画面（予約フォームの完了画面と同じく、明朝の見出しを真ん中に。下のボタン帯は出さない） */
+.done{padding-top:96px;text-align:center}
+.done-h{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-size:var(--fs-h);font-weight:600;line-height:1.45;color:var(--deep);margin-bottom:16px}
+.done-p{font-size:var(--fs-s);color:var(--ink);line-height:1.7}
+label.btn{display:flex;align-items:center;justify-content:center;cursor:pointer}
+.prog{display:flex;gap:8px;padding:16px 24px 8px}
+.prog div{flex:1;text-align:center;font-size:var(--fs-xs);color:var(--sub);white-space:nowrap}
+.prog div::after{content:"";display:block;height:4px;border-radius:var(--r-pill);background:#ece4e8;margin-top:12px} /* バーは文字の下。まだのステップは薄い色（背景が白なので白だと見えない） */
+.prog div.on{color:var(--main);font-weight:600}
+.prog div.on::after{background:var(--main)}
+.prog .pn{font-weight:600;margin-right:4px}
+main{padding-top:24px}
+.ft .in{gap:8px}
+a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.back{flex:none;width:96px;background:#fff;color:var(--main)}
+@media (max-width:379px){.prog{padding:16px 16px 8px}}
+
+/* 5段階：丸を線でつないで横に並べる（右ほど覚えている） */
+.scale-dots{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.scale-dots::before{content:"";position:absolute;left:10%;right:10%;top:22px;height:1px;background:var(--main)} /* 線は1pxの整数で引く（1.5pxだと位置によって太さが変わって見える） */
+.dot{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.dot input{position:absolute;opacity:0;pointer-events:none}
+.dot span{display:flex;align-items:center;justify-content:center;width:44px;height:44px}
+.dot span::before{content:"";display:block;width:20px;height:20px;border:1.5px solid var(--main);border-radius:50%;background:var(--bg)}
+.dot:has(input:checked) span::before{background:var(--main);box-shadow:inset 0 0 0 4px var(--bg)} /* 選んだ丸は、外の輪の中に小さい丸が入る形 */
+/* 選んだ答えを、質問文のすぐ下にグレーで出す（選ぶ前も1行分あけて、出たときに丸が動かないようにする） */
+.lab.has-ans{margin-bottom:0}
+.ans{height:1.5em;margin:6px 0 16px;font-size:var(--fs-s);color:var(--sub);line-height:1.5}
+.field:has(input[name="memory"][value="5"]:checked) .ans::after{content:"全部覚えている"}
+.field:has(input[name="memory"][value="4"]:checked) .ans::after{content:"ほとんど覚えている"}
+.field:has(input[name="memory"][value="3"]:checked) .ans::after{content:"半分くらいは覚えている"}
+.field:has(input[name="memory"][value="2"]:checked) .ans::after{content:"ほとんど覚えていない"}
+.field:has(input[name="memory"][value="1"]:checked) .ans::after{content:"覚えていない"}
+/* 両端の言葉は、いつも端の丸の下に出しておく */
+/* 左の言葉は左端から、右の言葉は右端までに収める（言葉の長さで位置が変わらず、画面からはみ出さない） */
+.scale-ends{display:flex;justify-content:space-between;gap:8px;margin-top:2px}
+.scale-end{font-size:var(--fs-xs);color:var(--main);line-height:1.4;white-space:nowrap}
+/* 質問番号は、画面に出ている質問だけで自動で振る（出し分けで隠れた質問は数えない） */
+#s2{counter-reset:q}
+.qn{flex:none;margin-right:-4px}
+.qn::before{counter-increment:q;content:"Q" counter(q) "."}
+/* 部署：2列×2行のカードから選ぶ */
+.choices.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* Q5の職種：3列。「特になし」も同じ1枚分のカード */
+.choices.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cols3 .choice{justify-content:center;text-align:center;padding:12px 4px} /* 印なしのカードで文字を真ん中に。高さは2ページ目のほかのカードと同じ */
+/* Q5：「特になし」と職種は同時に選べない。後から押した方を残し、もう片方を外す（下のスクリプト） */
+.grid2 .choice{justify-content:center;text-align:center;min-height:72px;padding:12px 8px}
+/* Q1の答えで出し分ける（3〜5→意識できているか、1〜2→読み返したか） */
+.cond-hi,.cond-lo{display:none}
+form:has(input[name="memory"][value="3"]:checked) .cond-hi,
+form:has(input[name="memory"][value="4"]:checked) .cond-hi,
+form:has(input[name="memory"][value="5"]:checked) .cond-hi{display:block}
+form:has(input[name="memory"][value="1"]:checked) .cond-lo,
+form:has(input[name="memory"][value="2"]:checked) .cond-lo{display:block}
+.field:has(input[name="rooted"][value="1"]:checked) .ans::after{content:"根付いていない"}
+.field:has(input[name="rooted"][value="2"]:checked) .ans::after{content:"あまり根付いていない"}
+.field:has(input[name="rooted"][value="3"]:checked) .ans::after{content:"どちらともいえない"}
+.field:has(input[name="rooted"][value="4"]:checked) .ans::after{content:"だいたい根付いている"}
+.field:has(input[name="rooted"][value="5"]:checked) .ans::after{content:"根付いている"}
+/* Q5で1〜3を選んだ人だけに、理由と改善を聞く */
+.cond-root{display:none}
+form:has(input[name="rooted"][value="1"]:checked) .cond-root,
+form:has(input[name="rooted"][value="2"]:checked) .cond-root,
+form:has(input[name="rooted"][value="3"]:checked) .cond-root{display:block}
+.field:has(input[name="aware"][value="1"]:checked) .ans::after{content:"意識していない"}
+.field:has(input[name="aware"][value="2"]:checked) .ans::after{content:"あまり意識していない"}
+.field:has(input[name="aware"][value="3"]:checked) .ans::after{content:"ときどき意識している"}
+.field:has(input[name="aware"][value="4"]:checked) .ans::after{content:"よく意識している"}
+.field:has(input[name="aware"][value="5"]:checked) .ans::after{content:"いつも意識している"}
+/* Q3の前の説明：クレドの原文をそのまま載せる */
+.intro-credo{margin-top:8px;padding-top:40px;border-top:1px solid #e6dde1} /* Q2までとQ3からの間に区切り線 */ /* Q2までと話が変わるので、上を少し広めにあける。 説明は枠で囲まない（選択肢のカードと同じ見た目にしない） */
+.intro-lead{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-size:16px;font-weight:600;color:var(--deep);line-height:1.45;margin-bottom:16px} /* 説明文なので、ページの見出しと同じ明朝 */
+.credo-g{font-size:var(--fs-s);color:var(--sub);margin:16px 0 8px}
+.intro-lead + .credo-g{margin-top:0}
+.credo{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;background:#f5edf0;border-radius:var(--r-card);padding:12px 16px} /* クレドは色付きの帯（枠線なし。選択肢のカードと見分けるため） */
+.credo + .credo{margin-top:8px}
+.credo-t{font-size:var(--fs-b);font-weight:600;color:var(--deep);line-height:1.5}
+.credo-n{margin-right:4px}
+.credo-b{margin-top:4px}
+.credo-b p{font-size:var(--fs-s);color:var(--ink);line-height:1.7}
+/* Q5：1ページ目で選んだ自分の部署は、職種の選択肢から外す */
+form:has(input[name="dept"][value="歯科医師"]:checked) .choice:has(input[name="jobs"][value="歯科医師"]){display:none}
+form:has(input[name="dept"][value="歯科衛生士"]:checked) .choice:has(input[name="jobs"][value="歯科衛生士"]){display:none}
+form:has(input[name="dept"][value="受付"]:checked) .choice:has(input[name="jobs"][value="受付"]){display:none}
+/* ロゴ：マークだけ画像、法人名とタイトルは文字で組む（配置を調整できるように） */
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 40px}
+.brand-mark{width:48px;height:auto;flex:none}
+.brand-txt{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;color:var(--deep);font-weight:600;line-height:1.3}
+.brand-corp{font-size:var(--fs-xs)}
+.brand-title{font-size:var(--fs-h);margin-top:6px;margin-left:-0.1em} /* 「ク」は字の左に余白があるので、少し左に寄せて「医」と文頭がそろって見えるようにする */
+/* 所要時間（予約フォームのトップと同じ形：時計のアイコン＋文字、背景なし） */
+.top-time-w{text-align:left;margin:0 0 8px}
+.top-time{display:inline-flex;align-items:center;gap:4px;color:var(--deep);font-size:var(--fs-s);white-space:nowrap}
+.top-time svg{width:16px;height:16px}
+/* 質問文の下の補足（質問文と文頭をそろえる） */
+.lab-t{min-width:0}
+.lab-note{display:block;margin-top:4px;font-size:var(--fs-xs);font-weight:400;color:var(--sub)}
+/* 答え忘れ：次へ・完了を押したときに、答えていない質問に赤い文字と枠を出す（答えると消える） */
+.err{display:none;margin:-8px 0 8px;font-size:var(--fs-s);color:var(--err)}
+.ans + .err{margin-top:6px} /* 5段階：質問文の下の答えの行は隠れるので、その位置から */
+.field.bad .err{display:block}
+.field.bad .ans{display:none} /* 5段階は、選んだ答えの行の代わりに「回答してください」が出る */
+.field.bad textarea.t,.field.bad .choice{border-color:var(--err)}
+.field.bad .scale-dots::before{background:var(--err)}
+.field.bad .dot span::before{border-color:var(--err)}
+/* 1ページ目の所要時間と案内文：クレドの帯と同じ色付きの帯にまとめる */
+.intro-box{background:#f5edf0;border-radius:var(--r-card);padding:12px 16px;margin-bottom:32px}
+.intro-box .lead{margin:0}
+.intro-box .top-time-w{margin:0 0 4px;line-height:1.4} /* クレドの帯の見出しと本文の間と同じくらいに詰める */
+/* 右上のFor admin（文字と矢印だけ。ボタンにしない）（回答結果のDBへ。行き先は制作予定） */
+.admin-bar{display:flex;justify-content:flex-end;padding:12px 24px 0}
+.admin{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-xs);color:var(--sub);text-decoration:none;letter-spacing:.04em}
+.admin svg{width:12px;height:12px}
+@media (max-width:379px){.admin-bar{padding:12px 16px 0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="admin-bar"><a class="admin" href="#" aria-label="回答結果を見る（管理者用）">For Admin<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a></div><!-- 行き先は回答結果のDB（制作予定） -->
+<form action="#" onsubmit="return false">
+<input class="go" type="radio" name="step" id="go1" checked tabindex="-1">
+<input class="go" type="radio" name="step" id="go2" tabindex="-1">
+<input class="go" type="radio" name="step" id="go3" tabindex="-1">
+<section class="step" id="s1">
+<nav class="prog"><div class="on">あなたについて</div><div>アンケート</div></nav>
+<main>
+  <div class="brand">
+    <img class="brand-mark" src="data:image/webp;base64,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" alt="">
+    <div class="brand-txt"><p class="brand-corp">医療法人 えみは会</p><p class="brand-title">クレドの振り返りアンケート</p></div>
+  </div>
+  <div class="intro-box">
+  <p class="top-time-w"><span class="top-time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>所要時間 約10分</span></p>
+  <p class="lead">クレドが、日々の仕事の中でどのくらい根づいているかを知るためのアンケートです。<br>無記名で、評価や査定に使うことはありませんのでご安心ください</p>
+  </div>
+
+  <div class="field">
+    <div class="lab">所属</div>
+    <div class="choices grid2">
+      <label class="choice"><input type="radio" name="clinic" value="本院" required>本院</label>
+      <label class="choice"><input type="radio" name="clinic" value="梅田院">梅田院</label>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="lab">部署（職種）</div>
+    <div class="choices grid2">
+      <label class="choice"><input type="radio" name="dept" value="歯科医師" required>歯科医師</label>
+      <label class="choice"><input type="radio" name="dept" value="歯科衛生士">歯科衛生士</label>
+      <label class="choice"><input type="radio" name="dept" value="受付">受付</label>
+      <label class="choice"><input type="radio" name="dept" value="その他">その他</label>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="lab">勤続年数</div>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="years" value="1年未満" required><span class="mark r"></span>1年未満</label>
+      <label class="choice"><input type="radio" name="years" value="1〜3年"><span class="mark r"></span>1〜3年</label>
+      <label class="choice"><input type="radio" name="years" value="3年以上"><span class="mark r"></span>3年以上</label>
+    </div>
+  </div>
+
+</main>
+<div class="ft"><div class="in"><label class="btn" for="go2">次へ</label></div></div>
+</section>
+
+<section class="step" id="s2">
+<nav class="prog"><div class="on">あなたについて</div><div class="on">アンケート</div></nav>
+<main>
+  <p class="intro-lead" style="margin-bottom:24px">あなたとクレドについて</p>
+  <div class="field">
+    <div class="lab has-ans"><span class="qn"></span>クレドの内容を覚えていますか</div>
+    <p class="ans"></p>
+    <div class="scale">
+      <div class="scale-dots">
+        <label class="dot"><input type="radio" name="memory" value="1" required aria-label="覚えていない"><span></span></label>
+        <label class="dot"><input type="radio" name="memory" value="2" aria-label="ほとんど覚えていない"><span></span></label>
+        <label class="dot"><input type="radio" name="memory" value="3" aria-label="半分くらいは覚えている"><span></span></label>
+        <label class="dot"><input type="radio" name="memory" value="4" aria-label="ほとんど覚えている"><span></span></label>
+        <label class="dot"><input type="radio" name="memory" value="5" aria-label="全部覚えている"><span></span></label>
+      </div>
+      <div class="scale-ends"><span class="scale-end">覚えていない</span><span class="scale-end">全部覚えている</span></div>
+    </div>
+  </div>
+
+  <!-- Q1で3〜5を選んだ人だけに出す -->
+  <div class="field cond-hi">
+    <div class="lab has-ans"><span class="qn"></span>日々の業務の中で、クレドを意識していますか</div>
+    <p class="ans"></p>
+    <div class="scale">
+      <div class="scale-dots">
+        <label class="dot"><input type="radio" name="aware" value="1" aria-label="意識していない"><span></span></label>
+        <label class="dot"><input type="radio" name="aware" value="2" aria-label="あまり意識していない"><span></span></label>
+        <label class="dot"><input type="radio" name="aware" value="3" aria-label="ときどき意識している"><span></span></label>
+        <label class="dot"><input type="radio" name="aware" value="4" aria-label="よく意識している"><span></span></label>
+        <label class="dot"><input type="radio" name="aware" value="5" aria-label="いつも意識している"><span></span></label>
+      </div>
+      <div class="scale-ends"><span class="scale-end">意識していない</span><span class="scale-end">いつも意識している</span></div>
+    </div>
+  </div>
+
+  <!-- Q1で1〜2を選んだ人だけに出す -->
+  <div class="field cond-lo">
+    <div class="lab"><span class="qn"></span>最後にクレドを読んだのはいつですか</div>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="lastread" value="1か月以内"><span class="mark r"></span>1か月以内</label>
+      <label class="choice"><input type="radio" name="lastread" value="半年以内"><span class="mark r"></span>半年以内</label>
+      <label class="choice"><input type="radio" name="lastread" value="1年以内"><span class="mark r"></span>1年以内</label>
+      <label class="choice"><input type="radio" name="lastread" value="入社時"><span class="mark r"></span>入社時</label>
+      <label class="choice"><input type="radio" name="lastread" value="まだ読んだことがない"><span class="mark r"></span>まだ読んだことがない</label>
+    </div>
+  </div>
+
+
+  <!-- Q3の前の説明：この先の質問で基準にするクレド -->
+  <div class="field intro-credo">
+    <p class="intro-lead">あなたの部署とクレドについて</p>
+      <div class="credo"><p class="credo-t"><span class="credo-n">16.</span>マイナス言葉を使わない</p><div class="credo-b"><p>しんどい・疲れた・むかつく・誰かをからかう言動など、マイナスな言葉を言わない</p></div></div>
+      <div class="credo"><p class="credo-t"><span class="credo-n">19.</span>患者さんの前での会話、診療室での会話に気を付けよう</p><div class="credo-b"><p>患者さんは笑い声一つでも不安になるので、患者さんの前での会話は業務的に</p></div></div>
+  </div>
+
+  <div class="field">
+    <div class="lab"><span class="qn"></span><span class="lab-t">あなたの所属部署で、患者さんに対しての言葉遣いや態度で、クレドが守られていないと感じることや、具体的な例があれば教えてください<span class="lab-note">差し支えなければ、誰の言動かも書いてください</span></span></div>
+    <textarea class="t" name="patient" required placeholder="他の患者さんに聞こえる場所で、患者さんの容姿の悪口を言った"></textarea>
+  </div>
+
+  <div class="field">
+    <div class="lab"><span class="qn"></span><span class="lab-t">あなたの所属部署で、スタッフに対しての言葉遣いや態度で、クレドが守られていないと感じることや、具体的な例があれば教えてください<span class="lab-note">差し支えなければ、誰の言動かも書いてください</span></span></div>
+    <textarea class="t" name="staff" required placeholder="片付けを頼まれたときに、ため息をついてから返事をしていた"></textarea>
+  </div>
+
+  <div class="field">
+    <div class="lab has-ans"><span class="qn"></span>あなたの所属部署全体で、上のクレド16・19は根付いていると思いますか</div>
+    <p class="ans"></p>
+    <div class="scale">
+      <div class="scale-dots">
+        <label class="dot"><input type="radio" name="rooted" value="1" required aria-label="根付いていない"><span></span></label>
+        <label class="dot"><input type="radio" name="rooted" value="2" aria-label="あまり根付いていない"><span></span></label>
+        <label class="dot"><input type="radio" name="rooted" value="3" aria-label="どちらともいえない"><span></span></label>
+        <label class="dot"><input type="radio" name="rooted" value="4" aria-label="だいたい根付いている"><span></span></label>
+        <label class="dot"><input type="radio" name="rooted" value="5" aria-label="根付いている"><span></span></label>
+      </div>
+      <div class="scale-ends"><span class="scale-end">根付いていない</span><span class="scale-end">根付いている</span></div>
+    </div>
+  </div>
+
+  <!-- Q5で1〜3を選んだ人だけに出す -->
+  <div class="field cond-root">
+    <div class="lab"><span class="qn"></span>Q5の回答の理由を教えてください。また、もし改善策のアイディアがあれば、教えてください</div>
+    <textarea class="t" name="root_reason" placeholder="みんな日常的に言っているので、言ってはダメという認識がなかった"></textarea>
+  </div>
+
+  <div class="field">
+    <div class="lab"><span class="qn"></span>クレドが守られていないと感じる職種はありますか<span class="opt">複数選択可</span></div>
+    <div class="choices cols3">
+      <label class="choice"><input type="checkbox" name="jobs" value="歯科医師">歯科医師</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="歯科衛生士">歯科衛生士</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="技工士">技工士</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="保育士">保育士</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="TC">TC</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="受付">受付</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="事務局">事務局</label>
+      <label class="choice"><input type="checkbox" name="jobs" value="特になし">特になし</label>
+    </div>
+  </div>
+</main>
+<div class="ft"><div class="in"><label class="btn back" for="go1">戻る</label><label class="btn" for="go3">アンケートを完了する</label></div></div>
+</section>
+
+<section class="step" id="s3">
+<main class="done">
+  <p class="done-h">ご回答ありがとうございました</p>
+  <p class="done-p">いただいた回答は、医院をよりよくするために使わせていただきます</p>
+</main>
+</section>
+</form>
+</div>
+<script>
+// 答え忘れの確認：今のページで画面に出ている質問がすべて答えられているかを見る
+function answered(f){
+  var t=f.querySelector('textarea');
+  if(t) return t.value.trim()!=='';
+  return !!f.querySelector('input:checked');
+}
+function check(section){
+  var first=null;
+  section.querySelectorAll('.field').forEach(function(f){
+    if(!f.querySelector('input,textarea')) return;      // 説明のまとまりは対象外
+    if(f.offsetParent===null) return;                    // 出し分けで隠れている質問は対象外
+    var ok=answered(f);
+    if(!f.querySelector('.err')){
+      // 「回答してください」は回答欄（選択肢・入力欄・5段階）の真上に、回答欄と左端をそろえて出す
+      var box=f.querySelector('.choices,textarea,.scale');
+      var e=document.createElement('p');e.className='err';e.textContent='回答してください';
+      box.parentNode.insertBefore(e,box);
+    }
+    f.classList.toggle('bad',!ok);
+    if(!ok&&!first) first=f;
+  });
+  if(first) first.scrollIntoView({behavior:'smooth',block:'center'});
+  return !first;
+}
+document.querySelectorAll('label[for="go2"],label[for="go3"]').forEach(function(btn){
+  btn.addEventListener('click',function(e){
+    if(!check(btn.closest('section'))) e.preventDefault();
+    else window.scrollTo(0,0);
+  });
+});
+// 答えたら、その質問の赤い表示を消す
+document.addEventListener('change',function(e){var f=e.target.closest('.field');if(f&&answered(f))f.classList.remove('bad');});
+document.addEventListener('input',function(e){var f=e.target.closest('.field');if(f&&answered(f))f.classList.remove('bad');});
+</script>
+<script>
+// Q5：「特になし」を押したら職種を全部外す。職種を押したら「特になし」を外す
+document.querySelectorAll('input[name="jobs"]').forEach(function (box) {
+  box.addEventListener('change', function () {
+    if (!box.checked) return;
+    var none = box.value === '特になし';
+    document.querySelectorAll('input[name="jobs"]').forEach(function (other) {
+      if (other === box) return;
+      if (none || other.value === '特になし') other.checked = false;
+    });
+  });
+});
+</script>
+</body>
+</html>
