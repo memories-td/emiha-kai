@@ -7,7 +7,13 @@
 <title>クレドの振り返りアンケート</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+<script>if(/[?&]r=/.test(location.search))document.documentElement.classList.add('dyn');</script>
 <style>
+/* 管理者画面で作った回（?r=）は、回の中身を読み込むまでフォームを隠す */
+html.dyn:not(.dyn-ready) form{visibility:hidden}
+.dyn-credo .credo + .credo,.dyn-incr .credo + .credo{margin-top:8px}
+.dyn-incr{margin:-4px 0 16px}
+.dyn-credo-lead{margin:0 0 12px}
 /* 見た目は本院のWeb予約フォーム（改善版.html）の規則に合わせる。表示はスクリプトなしで出る作り */
 :root{
   --main:#896975;
@@ -394,7 +400,7 @@ function submitAnswers(btn){
   if(sending) return; sending=true;
   var label=btn.textContent; btn.textContent='送信しています…'; btn.style.opacity='.6';
   var err=document.getElementById('send-err'); err.hidden=true;
-  fetch(SEND_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(collect())})
+  fetch(SEND_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(window.DYN?dynPayload():collect())})
     .then(function(){ document.getElementById('go3').checked=true; window.scrollTo(0,0); })
     .catch(function(){ err.hidden=false; })
     .then(function(){ sending=false; btn.textContent=label; btn.style.opacity=''; });
@@ -422,6 +428,112 @@ document.querySelectorAll('input[name="jobs"]').forEach(function (box) {
     });
   });
 });
+</script>
+<script>
+// ===== 管理者画面で作った回（URLに ?r=回の番号）のとき：回の中身を読み込んで画面を組み立てる =====
+// ?r= がないときは何もしない（1回目のフォームがそのまま出る）
+(function(){
+  var rid=new URLSearchParams(location.search).get('r'); if(!rid) return;
+  var W='日月火水木金土';
+  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function ymd(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  function md(s){var x=new Date(s+'T00:00:00');return (x.getMonth()+1)+'/'+x.getDate()+'（'+W[x.getDay()]+'）';}
+  var form=document.querySelector('form');
+  function ready(){document.documentElement.classList.add('dyn-ready');}
+  // 締め切り・見つからない・読み込めないときは、お知らせだけを出す（完了画面と同じ形）
+  function msg(h,p){
+    form.innerHTML='<section class="step" style="display:block"><main class="done"><p class="done-h">'+esc(h)+'</p><p class="done-p">'+esc(p)+'</p></main></section>';
+    ready();
+  }
+  // 手元の確かめ用：同じ画面の sessionStorage に回の中身があれば、それを使う（本番では入っていない）
+  var mock=null; try{mock=sessionStorage.getItem('credo-mock-'+rid);}catch(e){}
+  (mock?Promise.resolve({json:function(){return JSON.parse(mock);}}):fetch(SEND_URL+'?action=round&id='+encodeURIComponent(rid))).then(function(r){return r.json();}).then(function(res){
+    if(!res.ok) return msg('アンケートが見つかりません','URLをお確かめください');
+    var R=res.round, today=ymd(new Date());
+    if(res.closed||(R.end&&today>R.end)) return msg('こちらは締め切られたアンケートです','ご協力ありがとうございました');
+    if(R.start&&today<R.start) return msg('このアンケートはまだ始まっていません',md(R.start)+'から回答できます');
+    build(R); ready();
+  }).catch(function(){ msg('アンケートを読み込めませんでした','電波のよい場所で、もう一度開いてください'); });
+
+  // ---- 部品 ----
+  function credoBands(c){
+    return (c.b?'<p class="lead dyn-credo-lead">'+esc(c.b).replace(/\n/g,'<br>')+'</p>':'')
+      +(c.bands||[]).map(function(x){return '<div class="credo"><p class="credo-t"><span class="credo-n">'+x.n+'.</span>'+esc(x.t)+'</p><div class="credo-b">'+(x.body||[]).map(function(l){return '<p>'+esc(l)+'</p>';}).join('')+'</div></div>';}).join('');
+  }
+  function lab(q,num){
+    return '<div class="lab'+(q.kind==='scale'?' has-ans':'')+'">'+(num?'<span class="qn"></span>':'')+'<span class="lab-t">'+esc(q.t)
+      +(q.kind==='jobs'||q.kind==='check'?'<span class="opt">複数選択可</span>':'')+(q.note?'<span class="lab-note">'+esc(q.note)+'</span>':'')+'</span></div>';
+  }
+  function field(q,num){
+    var n='q_'+q.id, h;
+    if(q.kind==='credo') return '<div class="field dyn-credo">'+credoBands(q)+'</div>';
+    h='<div class="field" data-qid="'+esc(q.id)+'" data-qt="'+esc(q.t)+'"'+(q.p?' data-p="q_'+esc(q.p)+'" data-on="'+(q.on||[]).join(',')+'" style="display:none"':'')+'>'+lab(q,num);
+    if(q.cr) h+='<div class="dyn-incr">'+credoBands(q.cr)+'</div>';
+    if(q.kind==='scale'){
+      var L=q.labels||['','','','',''];
+      h+='<p class="ans"></p><div class="scale"><div class="scale-dots">'+[1,2,3,4,5].map(function(v){return '<label class="dot"><input type="radio" name="'+n+'" value="'+v+'" data-label="'+esc(L[v-1])+'" aria-label="'+esc(L[v-1])+'"><span></span></label>';}).join('')
+        +'</div><div class="scale-ends"><span class="scale-end">'+esc(L[0])+'</span><span class="scale-end">'+esc(L[4])+'</span></div></div>';
+    }
+    if(q.kind==='radio') h+='<div class="choices">'+(q.opts||[]).map(function(o){return '<label class="choice"><input type="radio" name="'+n+'" value="'+esc(o)+'"><span class="mark r"></span>'+esc(o)+'</label>';}).join('')+'</div>';
+    if(q.kind==='check') h+='<div class="choices">'+(q.opts||[]).map(function(o){return '<label class="choice"><input type="checkbox" name="'+n+'" value="'+esc(o)+'"><span class="mark c"></span>'+esc(o)+'</label>';}).join('')+'</div>';
+    if(q.kind==='jobs') h+='<div class="choices cols3 dyn-jobs">'+(q.opts||[]).map(function(o){return '<label class="choice"><input type="checkbox" name="'+n+'" value="'+esc(o)+'">'+esc(o)+'</label>';}).join('')+'</div>';
+    if(q.kind==='text') h+='<textarea class="t" name="'+n+'" placeholder="'+esc(q.ph||'')+'"></textarea>';
+    return h+'</div>';
+  }
+  function p1field(p){
+    var grid=p.key!=='years';
+    return '<div class="field" data-qid="'+esc(p.name)+'" data-qt="'+esc(p.label)+'"><div class="lab">'+esc(p.label)+'</div><div class="choices'+(grid?' grid2':'')+'">'
+      +p.opts.map(function(o){return '<label class="choice"><input type="radio" name="p_'+p.name+'" value="'+esc(o)+'">'+(grid?'':'<span class="mark r"></span>')+esc(o)+'</label>';}).join('')+'</div></div>';
+  }
+
+  // ---- 組み立て ----
+  function build(R){
+    document.title=R.title||document.title;
+    var bt=document.querySelector('.brand-title'); if(bt) bt.textContent=R.title||'';
+    var s1=document.querySelector('#s1 main'), s2=document.querySelector('#s2 main');
+    var brand=s1.querySelector('.brand').outerHTML;
+    s1.innerHTML=brand
+      +'<div class="intro-box"><p class="top-time-w"><span class="top-time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>所要時間 約'+(R.minutes||10)+'分</span></p>'
+      +'<p class="lead">'+esc(R.lead||'').replace(/\n/g,'<br>')+'</p></div>'
+      +(R.p1||[]).map(p1field).join('')+(R.g0||[]).map(function(q){return field(q,false);}).join('');
+    var err=document.getElementById('send-err').outerHTML;
+    s2.innerHTML='<p class="intro-lead" style="margin-bottom:24px">あなたとクレドについて</p>'+(R.g1||[]).map(function(q){return field(q,true);}).join('')
+      +'<div class="field intro-credo"><p class="intro-lead">あなたの部署とクレドについて</p></div>'+(R.g2||[]).map(function(q){return field(q,true);}).join('')+err;
+    window.DYN={round:R.id};
+    toggle();
+  }
+  // 分岐：元の質問の答えで出し分ける。5段階は選んだ答えを質問の下に出す。職種は自分の部署を外し、「特になし」はほかと同時に選べない
+  function toggle(){
+    document.querySelectorAll('.field[data-p]').forEach(function(f){
+      var c=document.querySelector('input[name="'+f.dataset.p+'"]:checked');
+      var idx=c?Number(c.value)-1:-1;
+      if(c&&isNaN(Number(c.value))){ var all=[].slice.call(document.querySelectorAll('input[name="'+f.dataset.p+'"]')); idx=all.indexOf(c); }
+      var on=(f.dataset.on||'').split(',').filter(String).map(Number);
+      f.style.display=on.indexOf(idx)>=0?'':'none';
+    });
+    var dept=document.querySelector('input[name="p_dept"]:checked');
+    document.querySelectorAll('.dyn-jobs .choice').forEach(function(l){var i=l.querySelector('input'); var hide=dept&&i.value===dept.value; l.style.display=hide?'none':''; if(hide) i.checked=false;});
+  }
+  document.addEventListener('change',function(e){
+    var i=e.target; if(!window.DYN) return;
+    if(i.dataset.label!=null){ var a=i.closest('.field').querySelector('.ans'); if(a) a.textContent=i.dataset.label; }
+    if(i.type==='checkbox'&&i.closest('.dyn-jobs')&&i.checked){ var none=i.value==='特になし'; i.closest('.dyn-jobs').querySelectorAll('input').forEach(function(o){ if(o!==i&&(none||o.value==='特になし')) o.checked=false; }); }
+    toggle();
+  });
+  // 送る中身：画面に出ている質問の答えだけ（質問ID・質問文・答え）
+  window.dynPayload=function(){
+    var answers=[];
+    document.querySelectorAll('.field[data-qid]').forEach(function(f){
+      if(f.style.display==='none') return;
+      var v=null, r=f.querySelector('input[type=radio]:checked'), t=f.querySelector('textarea'), cs=f.querySelectorAll('input[type=checkbox]:checked');
+      if(r) v=r.dataset.label!=null?r.value+'（'+r.dataset.label+'）':r.value;
+      if(t) v=t.value.trim();
+      if(cs.length) v=[].map.call(cs,function(x){return x.value;});
+      if(v!==null) answers.push({id:f.dataset.qid,q:f.dataset.qt,value:v});
+    });
+    return {action:'answer',round:window.DYN.round,answers:answers};
+  };
+})();
 </script>
 </body>
 </html>
