@@ -149,6 +149,7 @@ form:has(input[name="rooted"][value="3"]:checked) .cond-root{display:block}
 .credo-n{margin-right:4px}
 .credo-b{margin-top:4px}
 .credo-b p{font-size:var(--fs-s);color:var(--ink);line-height:1.7}
+.credo-b p{word-break:auto-phrase} /* 文節で改行する（言葉の途中で切らない） */
 /* Q5：1ページ目で選んだ自分の部署は、職種の選択肢から外す */
 form:has(input[name="dept"][value="歯科医師"]:checked) .choice:has(input[name="jobs"][value="歯科医師"]){display:none}
 form:has(input[name="dept"][value="歯科衛生士"]:checked) .choice:has(input[name="jobs"][value="歯科衛生士"]){display:none}
@@ -290,7 +291,7 @@ form:has(input[name="dept"][value="受付"]:checked) .choice:has(input[name="job
   <div class="field intro-credo">
     <p class="intro-lead">あなたの部署とクレドについて</p>
       <div class="credo"><p class="credo-t"><span class="credo-n">16.</span>マイナス言葉を使わない</p><div class="credo-b"><p>しんどい・疲れた・むかつく・誰かをからかう言動など、マイナスな言葉を言わない</p></div></div>
-      <div class="credo"><p class="credo-t"><span class="credo-n">19.</span>患者さんの前での会話、診療室での会話に気を付けよう</p><div class="credo-b"><p>患者さんは笑い声一つでも不安になるので、患者さんの前での会話は業務的に</p></div></div>
+      <div class="credo"><p class="credo-t"><span class="credo-n">19.</span>患者さんの前での会話、診療室での会話に気を付けよう</p><div class="credo-b"><p>患者さんは、笑い声や雑談が聞こえると、自分のことでなくても「自分のことかも」と不安になる。患者さんの前での会話は業務の話だけにし、それ以外は場所を変えて話す</p></div></div>
   </div>
 
   <div class="field">
