@@ -17,6 +17,13 @@ function safe(v) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
+// 管理者画面だけが使う操作（読み込み・回の作成・締め切り）は合言葉を確かめる
+// 合言葉は「プロジェクトの設定 → スクリプト プロパティ」の ADMIN_KEY（コードには書かない）
+function isAdmin(key) {
+  const k = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
+  return !!k && key === k;
+}
+
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -50,6 +57,26 @@ function doGet(e) {
     try { round = JSON.parse(v[5]); } catch (err) { round = {}; }
     return json({ ok: true, round: round, closed: v[4] === true || v[4] === 'TRUE' });
   }
+  // 管理者画面：回と回答をまとめて読み込む（合言葉が必要）
+  if (p.action === 'dashboard') {
+    if (!isAdmin(p.key)) return json({ ok: false, error: 'forbidden' });
+    const rs = roundSheet().getDataRange().getValues().slice(1);
+    const rounds = rs.filter(function (v) { return v[0]; }).map(function (v) {
+      let round = {};
+      try { round = JSON.parse(v[5]); } catch (err) { round = {}; }
+      return { id: String(v[0]), created: v[1], start: String(v[2]), end: String(v[3]), closed: v[4] === true || String(v[4]) === 'TRUE', round: round };
+    });
+    const as = roundAnswerSheet().getDataRange().getValues().slice(1);
+    const answers = {};
+    as.forEach(function (v) {
+      const rid = String(v[1]), aid = String(v[2]);
+      if (!rid) return;
+      answers[rid] = answers[rid] || {};
+      const a = answers[rid][aid] = answers[rid][aid] || { t: v[0], items: {} };
+      a.items[String(v[3])] = String(v[5]);
+    });
+    return json({ ok: true, rounds: rounds, answers: answers });
+  }
   return json({ ok: false, error: 'unknown' });
 }
 
@@ -60,6 +87,7 @@ function doPost(e) {
     const d = JSON.parse(e.postData.contents);
 
     // 管理者画面：回を作る
+    if ((d.action === 'createRound' || d.action === 'closeRound') && !isAdmin(d.key)) return json({ ok: false, error: 'forbidden' });
     if (d.action === 'createRound') {
       const r = d.round || {};
       const sh = roundSheet();
@@ -84,7 +112,8 @@ function doPost(e) {
       if (!row) return json({ ok: false, error: 'notfound' });
       const v = rs.getRange(row, 1, 1, 5).getValues()[0];
       const today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
-      if (v[4] === true || String(v[4]) === 'TRUE' || (v[3] && today > String(v[3]))) return json({ ok: false, error: 'closed' });
+      const endDay = v[3] instanceof Date ? Utilities.formatDate(v[3], 'Asia/Tokyo', 'yyyy-MM-dd') : String(v[3]); // セルは日付の形に変わることがある
+      if (v[4] === true || String(v[4]) === 'TRUE' || (endDay && today > endDay)) return json({ ok: false, error: 'closed' });
       const sh = roundAnswerSheet();
       const now = new Date();
       const aid = Utilities.getUuid().slice(0, 8); // 1人分の回答をまとめる番号
