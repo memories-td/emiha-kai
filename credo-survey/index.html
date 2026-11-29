@@ -193,6 +193,7 @@ form:has(input[name="dept"][value="受付"]:checked) .choice:has(input[name="job
 /* 送れなかったときのお知らせ（予約フォームと同じエラーの帯） */
 .send-err{background:rgba(179,38,30,.08);border-radius:var(--r-card);padding:12px 16px;font-size:var(--fs-s);color:var(--err);line-height:1.7}
 .send-err[hidden]{display:none}
+.done-p{word-break:auto-phrase}
 </style>
 </head>
 <body>
@@ -442,7 +443,7 @@ document.querySelectorAll('input[name="jobs"]').forEach(function (box) {
   function ready(){document.documentElement.classList.add('dyn-ready');}
   // 締め切り・見つからない・読み込めないときは、お知らせだけを出す（完了画面と同じ形）
   function msg(h,p){
-    form.innerHTML='<section class="step" style="display:block"><main class="done"><p class="done-h">'+esc(h)+'</p><p class="done-p">'+esc(p)+'</p></main></section>';
+    form.innerHTML='<section class="step" style="display:block"><main class="done"><p class="done-h">'+esc(h)+'</p><p class="done-p">'+esc(p).replace(/\n/g,'<br>')+'</p></main></section>';
     ready();
   }
   // 手元の確かめ用：同じ画面の sessionStorage に回の中身があれば、それを使う（本番では入っていない）
@@ -450,7 +451,8 @@ document.querySelectorAll('input[name="jobs"]').forEach(function (box) {
   (mock?Promise.resolve({json:function(){return JSON.parse(mock);}}):fetch(SEND_URL+'?action=round&id='+encodeURIComponent(rid))).then(function(r){return r.json();}).then(function(res){
     if(!res.ok) return msg('アンケートが見つかりません','URLをお確かめください');
     var R=res.round, today=ymd(new Date());
-    if(res.closed||(R.end&&today>R.end)) return msg('こちらは締め切られたアンケートです','ご協力ありがとうございました');
+    // 締め切り後に開く人は、間に合わなかった人が多い。いつで終わったかと、どうすればいいかを出す
+    if(res.closed||(R.end&&today>R.end)) return msg('こちらは締め切られたアンケートです',(R.end&&today>R.end?'回答の受付は'+md(R.end)+'で終了しました。':'回答の受付は終了しました。')+'\n回答できなかった方は、案内をした担当者にお問い合わせください');
     if(R.start&&today<R.start) return msg('このアンケートはまだ始まっていません',md(R.start)+'から回答できます');
     build(R); ready();
   }).catch(function(){ msg('アンケートを読み込めませんでした','電波のよい場所で、もう一度開いてください'); });
